@@ -32,7 +32,7 @@
       <h1 class="site-title" data-text="MaD-HaTTeRs">MaD-HaTTeRs</h1>
 
       <p class="reflections-link">Daily Reflections Meeting — <a href="https://www.aa.org/daily-reflections" target="_blank" rel="noopener">Read today's reflection</a></p>
-      <p class="dateline"><span>📣 Live from the <span style="display:inline-block;transform:scaleX(-1)">📣</span></span><span>🎶 Entertainment Capital of the Universe 🎶</span><span>🌊 Sydney, Australia! 🇦🇺</span></p>
+      <p class="dateline"><span>📣 Live from the <span style="display:inline-block;transform:scaleX(-1)">📣</span></span><span>🎶 Entertainment Capital of the Universe 🎶</span><span>🌊 Sydney, Australia 🌊</span></p>
 
       <section id="start-time-section" aria-labelledby="start-time-heading">
         <h2 id="start-time-heading">We're Here Every Day of the Year!</h2>
@@ -72,6 +72,17 @@
           <h2 id="meeting-details-heading">Join the session</h2>
           <p class="zoom-link"><a href="https://zoom.us/j/917584869?pwd=AA" rel="noopener" target="_blank">Join on Zoom</a></p>
           <p class="zoom-meta">Meeting ID: <strong>917&nbsp;584&nbsp;869</strong> &ndash; Passcode: <strong>AA</strong></p>
+        </section>
+
+        <section id="seventh-tradition" aria-labelledby="seventh-tradition-heading">
+          <h2 id="seventh-tradition-heading">Seventh Tradition</h2>
+          <p class="tradition-quote">“Every A.A. group ought to be fully self-supporting, declining outside contributions.”</p>
+          <p class="tradition-mix"><strong>Seventh Tradition for this Meeting</strong><br />Where $ and Spirituality Mix</p>
+          <div class="tradition-links">
+            <a href="https://www.gofundme.com/f/mad-hat-meeting" rel="noopener" target="_blank">Support via GoFundMe</a>
+            <span aria-hidden="true">OR</span>
+            <a href="https://www.paypal.com/paypalme/madhatmeeting" rel="noopener" target="_blank">Support via PayPal</a>
+          </div>
         </section>
 
         <div id="start-times" class="times" aria-live="polite"></div>
@@ -129,21 +140,9 @@
       const zoneOffset = (instant, timeZone) => {
         const p = formatParts(instant, timeZone, {
           hour12: false,
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
+          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
         });
-        const asUtc = Date.UTC(
-          Number(p.year),
-          Number(p.month) - 1,
-          Number(p.day),
-          Number(p.hour),
-          Number(p.minute),
-          Number(p.second || 0)
-        );
+        const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +(p.second || 0));
         return (asUtc - instant.getTime()) / 60000;
       };
 
@@ -160,21 +159,12 @@
 
       const value = (parts, name, fallback = '') => parts[name] || fallback;
       const formatTime = (instant, timeZone) => formatParts(instant, timeZone, {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-        timeZoneName: 'short'
+        hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'
       });
 
       const fallbackConfig = {
         meeting: { zone: 'Europe/London', hour: 10, minute: 30, label: 'Daily Reflections Meeting' },
-        bigBook: {
-          label: 'Big Book Meeting',
-          durationMinutes: 60,
-          normal: { relation: 'after', minutes: 120 },
-          dstSydney: { relation: 'before', minutes: 90 },
-          interludeMinutes: 30
-        },
+        bigBook: { label: 'Big Book Meeting', durationMinutes: 60, normal: { relation: 'after', minutes: 120 }, dstSydney: { relation: 'before', minutes: 90 }, interludeMinutes: 30 },
         zones: [
           { label: 'Perth (AWST)', tz: 'Australia/Perth', emoji: '🌅' },
           { label: 'Adelaide (ACST/ACDT)', tz: 'Australia/Adelaide', emoji: '⛪' },
@@ -190,8 +180,7 @@
       const sydneyIsInDaylightOnLocalDate = (instant) => {
         const [y, m, d] = calendarDate(instant, 'Australia/Sydney');
         const midday = zonedTime(y, m, d, 12, 0, 'Australia/Sydney');
-        const offset = zoneOffset(midday, 'Australia/Sydney');
-        return offset >= 660; // AEDT = UTC+11 = 660 minutes, AEST = UTC+10 = 600
+        return zoneOffset(midday, 'Australia/Sydney') >= 660;
       };
 
       const nextMeeting = (now, meetingCfg) => {
@@ -204,36 +193,25 @@
         return target;
       };
 
-      const bigBookInstantForDrInstant = (drInstant, bigBookCfg) => {
-        const isSydneyDaylight = sydneyIsInDaylightOnLocalDate(drInstant);
-        return isSydneyDaylight
-          ? new Date(drInstant.getTime() - bigBookCfg.dstSydney.minutes * 60000)
-          : new Date(drInstant.getTime() + bigBookCfg.normal.minutes * 60000);
-      };
+      const bigBookInstantForDrInstant = (drInstant, bigBookCfg) => sydneyIsInDaylightOnLocalDate(drInstant)
+        ? new Date(drInstant.getTime() - bigBookCfg.dstSydney.minutes * 60000)
+        : new Date(drInstant.getTime() + bigBookCfg.normal.minutes * 60000);
 
-      const buildGrid = (instant, title, zones, meetingLabel) => {
+      const buildGrid = (instant, title, zones) => {
         const wrapper = document.createElement('div');
         wrapper.className = 'meeting-grid';
-
         const heading = document.createElement('h3');
         heading.textContent = title;
         wrapper.appendChild(heading);
-
         const grid = document.createElement('ul');
         grid.className = 'tz-grid';
-
         zones.forEach((zone) => {
           const time = formatTime(instant, zone.tz);
           const item = document.createElement('li');
           item.className = 'clock-box';
-          item.innerHTML = `
-            <div class="clock-label">${zone.emoji ? `<span class="clock-emoji" aria-hidden="true">${zone.emoji}</span>` : ''}<span class="clock-label-text">${zone.label}</span></div>
-            <div class="clock-time" aria-hidden="true">${value(time, 'hour', '--')}:${value(time, 'minute', '00')} ${value(time, 'dayPeriod')}</div>
-            <div class="clock-meta"><span class="tz">${value(time, 'timeZoneName', '')}</span></div>
-          `;
+          item.innerHTML = `<div class="clock-label">${zone.emoji ? `<span class="clock-emoji" aria-hidden="true">${zone.emoji}</span>` : ''}<span class="clock-label-text">${zone.label}</span></div><div class="clock-time" aria-hidden="true">${value(time, 'hour', '--')}:${value(time, 'minute', '00')} ${value(time, 'dayPeriod')}</div><div class="clock-meta"><span class="tz">${value(time, 'timeZoneName', '')}</span></div>`;
           grid.appendChild(item);
         });
-
         wrapper.appendChild(grid);
         return wrapper;
       };
@@ -251,15 +229,15 @@
         const meeting = config.meeting || fallbackConfig.meeting;
         const bigBook = config.bigBook || fallbackConfig.bigBook;
         const zones = Array.isArray(config.zones) ? config.zones : fallbackConfig.zones;
-
         let drTarget = nextMeeting(new Date(), meeting);
         let bbTarget = bigBookInstantForDrInstant(drTarget, bigBook);
-        let target = (() => {
-          const now = new Date();
-          const candidates = [drTarget, bbTarget].filter((t) => t && t > now);
-          if (!candidates.length) return drTarget;
-          return candidates.reduce((a, b) => (a < b ? a : b));
-        })();
+
+        const nextTarget = (now) => {
+          const candidates = [drTarget, bbTarget].filter((t) => t > now);
+          return candidates.length ? candidates.reduce((a, b) => (a < b ? a : b)) : drTarget;
+        };
+
+        let target = nextTarget(new Date());
 
         const render = () => {
           const sydneyDr = formatTime(drTarget, 'Australia/Sydney');
@@ -268,15 +246,13 @@
           if (container) {
             container.innerHTML = '';
             const note = document.createElement('p');
-            const isSydneyDaylight = sydneyIsInDaylightOnLocalDate(drTarget);
-            note.textContent = isSydneyDaylight
+            note.textContent = sydneyIsInDaylightOnLocalDate(drTarget)
               ? `Note: While Sydney is on daylight saving time the ${bigBook.label} runs before the ${meeting.label}.`
               : '';
             container.appendChild(note);
-            container.appendChild(buildGrid(drTarget, meeting.label, zones, 'DR'));
-            container.appendChild(buildGrid(bbTarget, bigBook.label, zones, 'BB'));
+            container.appendChild(buildGrid(drTarget, meeting.label, zones));
+            container.appendChild(buildGrid(bbTarget, bigBook.label, zones));
           }
-
           safeText('sydney-time-value', `${value(sydneyDr, 'hour', '--')}:${value(sydneyDr, 'minute', '00')} ${value(sydneyDr, 'dayPeriod')}`);
           safeText('sydney-time-zone', `Sydney — ${meeting.label}`);
           safeText('england-time-value', `${value(englandDr, 'hour', '--')}:${value(englandDr, 'minute', '00')} ${value(englandDr, 'dayPeriod')}`);
@@ -288,21 +264,13 @@
           if (now >= drTarget || now >= bbTarget) {
             drTarget = nextMeeting(now, meeting);
             bbTarget = bigBookInstantForDrInstant(drTarget, bigBook);
-            target = (() => {
-              const candidates = [drTarget, bbTarget].filter((t) => t && t > now);
-              if (!candidates.length) return drTarget;
-              return candidates.reduce((a, b) => (a < b ? a : b));
-            })();
+            target = nextTarget(now);
             render();
           }
-
           const remaining = Math.max(0, Math.floor((target - now) / 1000));
-          const hours = String(Math.floor(remaining / 3600)).padStart(2, '0');
-          const minutes = String(Math.floor((remaining % 3600) / 60)).padStart(2, '0');
-          const seconds = String(remaining % 60).padStart(2, '0');
-          safeText('countdown-hours', hours);
-          safeText('countdown-minutes', minutes);
-          if (!lowEffects) safeText('countdown-seconds', seconds);
+          safeText('countdown-hours', String(Math.floor(remaining / 3600)).padStart(2, '0'));
+          safeText('countdown-minutes', String(Math.floor((remaining % 3600) / 60)).padStart(2, '0'));
+          if (!lowEffects) safeText('countdown-seconds', String(remaining % 60).padStart(2, '0'));
 
           const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
           const localToShow = formatTime(drTarget, localZone);
@@ -324,7 +292,6 @@
 
       const decorations = document.querySelector('.decorations');
       const emojis = ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😋', '😛', '😜', '😝', '🤪'];
-
       if (!lowEffects && decorations) {
         const addEmoji = (direction) => {
           const item = document.createElement('span');
@@ -335,28 +302,19 @@
           decorations.appendChild(item);
           setTimeout(() => item.remove(), 8000);
         };
-        addEmoji('right');
-        addEmoji('left');
+        addEmoji('right'); addEmoji('left');
         setInterval(() => addEmoji('right'), 2500);
         setInterval(() => addEmoji('left'), 2500);
-      } else if (decorations) {
-        decorations.hidden = true;
-      }
+      } else if (decorations) decorations.hidden = true;
 
       const canvas = $('particles');
       if (canvas && !lowEffects) {
         const context = canvas.getContext('2d');
-        let width = 0;
-        let height = 0;
-        const resize = () => {
-          width = canvas.width = window.innerWidth;
-          height = canvas.height = window.innerHeight;
-        };
+        let width = 0, height = 0;
+        const resize = () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; };
         window.addEventListener('resize', resize);
         resize();
-      } else if (canvas) {
-        canvas.hidden = true;
-      }
+      } else if (canvas) canvas.hidden = true;
     })();
   </script>
 </body>
